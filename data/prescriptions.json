@@ -1,0 +1,233 @@
+[
+  {
+    "rx_no": "RX2026120201",
+    "patient_code": "P-1001",
+    "department": "内科",
+    "arrival_offset": 0,
+    "doses": 7,
+    "times_per_day": 2,
+    "notes": "温服，忌生冷",
+    "items": [
+      {"name": "黄芪", "weight_g": 30},
+      {"name": "党参", "weight_g": 15},
+      {"name": "白术", "weight_g": 12},
+      {"name": "茯苓", "weight_g": 15},
+      {"name": "当归", "weight_g": 10},
+      {"name": "陈皮", "weight_g": 6},
+      {"name": "升麻", "weight_g": 6},
+      {"name": "柴胡", "weight_g": 6},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120202",
+    "patient_code": "P-1002",
+    "department": "骨伤科",
+    "arrival_offset": 5,
+    "doses": 5,
+    "times_per_day": 2,
+    "notes": "矿石类先煎",
+    "items": [
+      {"name": "石膏", "weight_g": 30},
+      {"name": "磁石", "weight_g": 30},
+      {"name": "代赭石", "weight_g": 20},
+      {"name": "龙骨", "weight_g": 20},
+      {"name": "牡蛎", "weight_g": 20},
+      {"name": "知母", "weight_g": 12},
+      {"name": "白芍", "weight_g": 12},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120203",
+    "patient_code": "P-1003",
+    "department": "风湿免疫科",
+    "arrival_offset": 10,
+    "doses": 7,
+    "times_per_day": 2,
+    "notes": "附子先煎30分钟以上",
+    "items": [
+      {"name": "附子", "weight_g": 15},
+      {"name": "桂枝", "weight_g": 12},
+      {"name": "白术", "weight_g": 15},
+      {"name": "茯苓", "weight_g": 20},
+      {"name": "白芍", "weight_g": 12},
+      {"name": "生姜", "weight_g": 10},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120204",
+    "patient_code": "P-1004",
+    "department": "呼吸科",
+    "arrival_offset": 12,
+    "doses": 3,
+    "times_per_day": 2,
+    "notes": "薄荷砂仁后下",
+    "items": [
+      {"name": "金银花", "weight_g": 15},
+      {"name": "连翘", "weight_g": 12},
+      {"name": "桔梗", "weight_g": 10},
+      {"name": "薄荷", "weight_g": 6},
+      {"name": "砂仁", "weight_g": 6},
+      {"name": "荆芥", "weight_g": 10},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120205",
+    "patient_code": "P-1005",
+    "department": "肾病科",
+    "arrival_offset": 20,
+    "doses": 14,
+    "times_per_day": 2,
+    "notes": "包煎药装袋",
+    "items": [
+      {"name": "车前子", "weight_g": 15},
+      {"name": "葶苈子", "weight_g": 12},
+      {"name": "旋覆花", "weight_g": 10},
+      {"name": "滑石", "weight_g": 18},
+      {"name": "茯苓", "weight_g": 20},
+      {"name": "泽泻", "weight_g": 15},
+      {"name": "猪苓", "weight_g": 12},
+      {"name": "桂枝", "weight_g": 9}
+    ]
+  },
+  {
+    "rx_no": "RX2026120206",
+    "patient_code": "P-1006",
+    "department": "肿瘤科",
+    "arrival_offset": 25,
+    "doses": 10,
+    "times_per_day": 2,
+    "notes": "西洋参另炖，三七粉冲服",
+    "items": [
+      {"name": "西洋参", "weight_g": 10},
+      {"name": "黄芪", "weight_g": 30},
+      {"name": "白术", "weight_g": 15},
+      {"name": "茯苓", "weight_g": 15},
+      {"name": "女贞子", "weight_g": 15},
+      {"name": "枸杞子", "weight_g": 15},
+      {"name": "三七粉", "weight_g": 3},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120207",
+    "patient_code": "P-1007",
+    "department": "妇科",
+    "arrival_offset": 30,
+    "doses": 7,
+    "times_per_day": 2,
+    "notes": "阿胶烊化",
+    "items": [
+      {"name": "当归", "weight_g": 12},
+      {"name": "白芍", "weight_g": 12},
+      {"name": "熟地黄", "weight_g": 15},
+      {"name": "川芎", "weight_g": 9},
+      {"name": "阿胶", "weight_g": 10},
+      {"name": "艾叶", "weight_g": 9},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120208",
+    "patient_code": "P-1008",
+    "department": "儿科",
+    "arrival_offset": 35,
+    "doses": 3,
+    "times_per_day": 3,
+    "pediatric": true,
+    "notes": "儿童减量，每日三次",
+    "items": [
+      {"name": "山楂", "weight_g": 8},
+      {"name": "麦芽", "weight_g": 8},
+      {"name": "神曲", "weight_g": 6},
+      {"name": "陈皮", "weight_g": 4},
+      {"name": "连翘", "weight_g": 6},
+      {"name": "茯苓", "weight_g": 8},
+      {"name": "半夏", "weight_g": 4},
+      {"name": "甘草", "weight_g": 3}
+    ]
+  },
+  {
+    "rx_no": "RX2026120209",
+    "patient_code": "P-1009",
+    "department": "消化科",
+    "arrival_offset": 45,
+    "doses": 5,
+    "times_per_day": 2,
+    "notes": "大黄后下，海金沙包煎",
+    "items": [
+      {"name": "大黄", "weight_g": 9},
+      {"name": "海金沙", "weight_g": 12},
+      {"name": "枳实", "weight_g": 12},
+      {"name": "厚朴", "weight_g": 10},
+      {"name": "栀子", "weight_g": 10},
+      {"name": "黄芩", "weight_g": 10},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120210",
+    "patient_code": "P-1010",
+    "department": "心内科",
+    "arrival_offset": 55,
+    "doses": 7,
+    "times_per_day": 2,
+    "notes": "含先煎、后下、包煎、冲服的复合方",
+    "items": [
+      {"name": "石决明", "weight_g": 25},
+      {"name": "珍珠母", "weight_g": 25},
+      {"name": "钩藤", "weight_g": 12},
+      {"name": "白豆蔻", "weight_g": 6},
+      {"name": "蒲黄", "weight_g": 10},
+      {"name": "丹参", "weight_g": 15},
+      {"name": "天麻", "weight_g": 10},
+      {"name": "琥珀粉", "weight_g": 2},
+      {"name": "茯苓", "weight_g": 15},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120211",
+    "patient_code": "P-1011",
+    "department": "内科",
+    "arrival_offset": 70,
+    "doses": 5,
+    "times_per_day": 2,
+    "notes": "目录外饮片测试，需药师复核",
+    "items": [
+      {"name": "黄芪", "weight_g": 20},
+      {"name": "防风", "weight_g": 10},
+      {"name": "炒白术", "weight_g": 12},
+      {"name": "路边青", "weight_g": 15},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  },
+  {
+    "rx_no": "RX2026120212",
+    "patient_code": "P-1012",
+    "department": "老年病科",
+    "arrival_offset": 80,
+    "doses": 10,
+    "times_per_day": 2,
+    "notes": "大方，走大容量机器",
+    "items": [
+      {"name": "黄芪", "weight_g": 40},
+      {"name": "党参", "weight_g": 20},
+      {"name": "熟地黄", "weight_g": 20},
+      {"name": "当归", "weight_g": 15},
+      {"name": "白芍", "weight_g": 15},
+      {"name": "川芎", "weight_g": 12},
+      {"name": "丹参", "weight_g": 18},
+      {"name": "酸枣仁", "weight_g": 20},
+      {"name": "远志", "weight_g": 10},
+      {"name": "茯苓", "weight_g": 18},
+      {"name": "山药", "weight_g": 20},
+      {"name": "枸杞子", "weight_g": 15},
+      {"name": "陈皮", "weight_g": 9},
+      {"name": "甘草", "weight_g": 6}
+    ]
+  }
+]

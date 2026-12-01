@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>代煎中心实时看板</title>
+<style>
+:root {
+  --bg: #f1f5f9; --panel: #ffffff; --fg: #0f172a; --muted: #64748b;
+  --line: #e2e8f0; --accent: #0f766e; --warn-bg: #fef3c7; --warn-fg: #92400e;
+  --danger: #b91c1c; --shadow: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.06);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1220; --panel: #131c2e; --fg: #e2e8f0; --muted: #94a3b8;
+    --line: #1e293b; --accent: #2dd4bf; --warn-bg: #422006; --warn-fg: #fcd34d;
+    --danger: #f87171; --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+header {
+  background: var(--panel); border-bottom: 1px solid var(--line);
+  padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px;
+  align-items: center; position: sticky; top: 0; z-index: 20;
+}
+header h1 { font-size: 18px; margin: 0; margin-right: 8px; white-space: nowrap; }
+.clock { font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600;
+         color: var(--accent); white-space: nowrap; }
+.meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.spacer { flex: 1; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.controls button {
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px;
+}
+.controls button:hover { border-color: var(--accent); color: var(--accent); }
+input[type=range] { width: 220px; accent-color: var(--accent); }
+main { padding: 18px 20px 40px; max-width: 1500px; margin: 0 auto; }
+.grid { display: grid; gap: 14px; }
+.stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 16px; }
+.stat {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; box-shadow: var(--shadow);
+}
+.stat .num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat .lbl { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.section-title { font-size: 15px; font-weight: 700; margin: 22px 0 10px; }
+.machines { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px; cursor: pointer;
+  border-left: 4px solid var(--line); transition: transform .08s ease;
+}
+.card:hover { transform: translateY(-2px); }
+.card.busy { border-left-color: var(--accent); }
+.card.done { border-left-color: #16a34a; }
+.card.idle { border-left-color: var(--muted); opacity: .85; }
+.card h3 { margin: 0 0 2px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+.card .sub { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap;
+}
+.rx-line { font-weight: 600; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.progress { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 8px 0 6px; }
+.progress i { display: block; height: 100%; border-radius: 99px; transition: width .5s linear; }
+.remain { font-size: 13px; font-variant-numeric: tabular-nums; }
+.remain b { font-size: 17px; }
+.mini-steps { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+.mini-steps span { font-size: 11px; padding: 2px 7px; border-radius: 6px; color: #fff; opacity: .45; }
+.mini-steps span.past { opacity: 1; }
+.mini-steps span.now { outline: 2px solid var(--fg); outline-offset: 1px; opacity: 1; }
+table { width: 100%; border-collapse: collapse; background: var(--panel);
+        border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; }
+th { background: color-mix(in srgb, var(--panel) 80%, var(--bg)); font-size: 12px;
+     color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+.warn-box { background: var(--warn-bg); color: var(--warn-fg); border-radius: var(--radius);
+            padding: 12px 16px; margin-bottom: 16px; }
+.warn-box ul { margin: 6px 0 0; padding-left: 20px; }
+.warn-box li { margin: 3px 0; }
+.gantt-wrap { background: var(--panel); border: 1px solid var(--line);
+              border-radius: var(--radius); padding: 12px; overflow-x: auto; }
+.gantt { position: relative; min-width: 760px; --label-w: 118px; }
+.gantt-row { display: flex; align-items: center; height: 34px; gap: 8px; }
+.gantt-label { width: var(--label-w); flex: none; font-size: 12px; color: var(--muted);
+               text-align: right; white-space: nowrap; overflow: hidden; }
+.gantt-track { position: relative; flex: 1; height: 24px; background:
+               repeating-linear-gradient(90deg, transparent 0 99px, var(--line) 99px 100px);
+               border-radius: 6px; }
+.gantt-seg { position: absolute; top: 3px; height: 18px; border-radius: 5px;
+             font-size: 11px; color: #fff; padding: 1px 6px; overflow: hidden;
+             white-space: nowrap; cursor: default; }
+.gantt-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--danger);
+             z-index: 5; pointer-events: none; }
+.gantt-now span { position: absolute; top: -16px; left: -26px; font-size: 11px;
+                  color: var(--danger); width: 54px; text-align: center; }
+/* 模态框 */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50;
+  display: none; align-items: flex-start; justify-content: center; padding: 40px 16px;
+  overflow-y: auto;
+}
+.modal-mask.open { display: flex; }
+.modal {
+  background: var(--panel); border-radius: 14px; max-width: 760px; width: 100%;
+  padding: 22px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+}
+.modal h2 { margin: 0 0 4px; font-size: 18px; }
+.modal .close { float: right; border: none; background: none; font-size: 22px;
+                cursor: pointer; color: var(--muted); line-height: 1; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+      gap: 8px 16px; margin: 14px 0; }
+.kv div { font-size: 13px; }
+.kv b { color: var(--muted); font-weight: 500; margin-right: 6px; }
+.timeline { margin: 14px 0; border-left: 2px solid var(--line); padding-left: 16px; }
+.tl-item { position: relative; padding: 5px 0; }
+.tl-item::before {
+  content: ""; position: absolute; left: -23px; top: 11px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--dot, var(--muted));
+}
+.tl-item .t { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-item .n { font-size: 13px; }
+.tl-item .note { font-size: 12px; color: var(--muted); }
+.herb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.herb-tag { font-size: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; }
+.herb-tag em { color: var(--muted); font-style: normal; margin-left: 4px; }
+.herb-tag.special { border-color: var(--accent); color: var(--accent); }
+.herb-tag.unknown { border-color: var(--danger); color: var(--danger); }
+.muted { color: var(--muted); }
+.err { background: var(--warn-bg); color: var(--warn-fg); padding: 24px; border-radius: var(--radius);
+       max-width: 700px; margin: 40px auto; }
+.err code { background: rgba(0,0,0,.12); padding: 2px 6px; border-radius: 5px; }
+@media (max-width: 640px) {
+  input[type=range] { width: 140px; }
+  main { padding: 12px; }
+  .gantt { --label-w: 84px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>煎药房实时看板</h1>
+  <span class="clock" id="clock">--:--</span>
+  <span class="meta" id="meta"></span>
+  <span class="spacer"></span>
+  <div class="controls">
+    <button id="btnPlay" type="button">▶ 自动播放</button>
+    <button id="btnReset" type="button">回到开班</button>
+    <input type="range" id="scrub" min="0" max="100" value="100" aria-label="时间轴">
+  </div>
+</header>
+
+<main>
+  <div id="loadError" class="err" hidden></div>
+  <div id="app" hidden>
+    <div class="grid stats" id="stats"></div>
+    <div class="warn-box" id="warnBox" hidden><b>工艺告警</b><ul id="warnList"></ul></div>
+
+    <div class="section-title">煎药机状态</div>
+    <div class="grid machines" id="machines"></div>
+
+    <div class="section-title">浸泡 / 分装工位</div>
+    <div class="grid machines" id="stations"></div>
+
+    <div class="section-title">设备甘特图（红线为当前时刻）</div>
+    <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
+
+    <div class="section-title">处方队列（点击行查看工艺单）</div>
+    <table>
+      <thead><tr>
+        <th>处方号</th><th>患者</th><th>科室</th><th>到达</th>
+        <th>状态</th><th>当前工序</th><th>分装</th><th>完成时间</th>
+      </tr></thead>
+      <tbody id="queueBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script src="data/board-data.js" onerror="this.remove()"></script>
+<script>
+"use strict";
+// 单文件构建时这里会被替换为内嵌数据；普通模式为 null，依次尝试
+// window.BOARD_DATA（file:// 双击场景）→ fetch JSON（http 部署场景）
+const EMBEDDED_DATA = /*__EMBEDDED_DATA__*/null;
+const STEP_COLORS = {
+  soak:"#3b82f6", prefry:"#d97706", first_boil:"#dc2626", drain1:"#7c3aed",
+  second_boil:"#ea580c", drain2:"#7c3aed", stew:"#0d9488",
+  concentrate:"#9333ea", pack:"#16a34a", done:"#64748b", wait:"#94a3b8"
+};
+const STEP_LABELS = {
+  soak:"浸泡", prefry:"先煎", first_boil:"主煎", drain1:"头煎滤药",
+  second_boil:"二煎", drain2:"二煎滤药", stew:"另炖",
+  concentrate:"浓缩", pack:"分装", done:"完成", wait:"等待"
+};
+const BOARD_STEPS = ["soak","prefry","first_boil","drain1","second_boil",
+                     "drain2","concentrate","pack"];
+
+let DATA = null;
+let tMin = 0, tMax = 0;          // 时间窗（分钟，相对 08:00）
+let curT = 0;                    // 当前时刻（分钟）
+let playing = false, playTimer = null;
+const PLAY_SPEED = 1;            // 1 真实秒 = 1 看板分钟
+const $ = id => document.getElementById(id);
+
+function parseHM(iso) {
+  // "2026-12-02 08:35" → 当日分钟数（如 515）
+  const m = String(iso).match(/(\d{2}):(\d{2})$/);
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+// 排程步骤里的 start/end 是相对开班（08:00）的分钟，统一换算成当日分钟
+function relAbs(min) { return tMin + min; }
+function fmtHM(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+function fmtClock(min) {
+  const day = Math.floor(min / (60 * 24));
+  return (day ? "第" + (day + 1) + "天 " : "") + fmtHM(min % (60 * 24));
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function loadData() {
+  if (EMBEDDED_DATA) return Promise.resolve(EMBEDDED_DATA);
+  if (window.BOARD_DATA) return Promise.resolve(window.BOARD_DATA);
+  // http(s) 部署时从静态 JSON 读取
+  return fetch("data/board-data.json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+}
+
+function init(data) {
+  DATA = data;
+  tMin = parseHM(data.horizon_start);
+  tMax = parseHM(data.horizon_end);
+  curT = tMax;
+  $("meta").textContent =
+    `工作日 ${data.workday} · ${data.prescriptions.length} 张处方 · 数据生成 ${data.generated_at}`;
+  $("scrub").max = String(tMax - tMin);
+  $("scrub").value = String(tMax - tMin);
+  $("scrub").addEventListener("input", e => {
+    stopPlay();
+    curT = tMin + parseInt(e.target.value, 10);
+    render();
+  });
+  $("btnPlay").addEventListener("click", togglePlay);
+  $("btnReset").addEventListener("click", () => { stopPlay(); curT = tMin; render(); });
+  $("modalMask").addEventListener("click", e => {
+    if (e.target === $("modalMask")) closeModal();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeModal();
+  });
+  setInterval(tick, 1000);
+  render();
+}
+
+function tick() {
+  if (playing) {
+    curT = Math.min(tMax, curT + PLAY_SPEED);
+    if (curT >= tMax) stopPlay();
+    $("scrub").value = String(curT - tMin);
+  }
+  render();
+}
+
+function togglePlay() {
+  if (playing) { stopPlay(); return; }
+  if (curT >= tMax) curT = tMin;
+  playing = true;
+  $("btnPlay").textContent = "⏸ 暂停";
+}
+function stopPlay() {
+  playing = false;
+  $("btnPlay").textContent = "▶ 自动播放";
+}
+
+/* ---------- 状态计算 ---------- */
+
+function segState(seg, t) {
+  const s = parseHM(seg.start), e = parseHM(seg.end);
+  if (t < s) return "wait";
+  if (t >= e) return "done";
+  return seg.step; // 正在执行的工序名
+}
+
+function resourceStateAt(resource, t) {
+  const tl = DATA.timelines.find(x => x.resource === resource);
+  if (!tl) return { state: "idle", seg: null };
+  for (const seg of tl.segments) {
+    const st = segState(seg, t);
+    if (st === "wait") return { state: "idle", seg: null };
+    if (st !== "done") return { state: "busy", seg };
+  }
+  const last = tl.segments[tl.segments.length - 1];
+  if (last && t >= parseHM(last.end)) return { state: "done", seg: null };
+  return { state: "idle", seg: null };
+}
+
+function rxStateAt(rxNo, t) {
+  const sch = DATA.rx_schedules.find(r => r.rx_no === rxNo);
+  const arrival = parseHM(sch.arrival);
+  if (t < arrival) return { state: "wait", step: null, seg: null, pct: 0 };
+  for (const st of sch.steps) {
+    const s = relAbs(st.start), e = relAbs(st.end);
+    if (t < s) return { state: "wait", step: st.step, seg: null, pct: 0 };
+    if (t < e) {
+      return {
+        state: "run", step: st.step, seg: st,
+        pct: Math.min(100, Math.round((t - s) / (e - s) * 100))
+      };
+    }
+  }
+  return { state: "done", step: "done", seg: null, pct: 100 };
+}
+
+/* ---------- 渲染 ---------- */
+
+function render() {
+  $("clock").textContent = fmtClock(curT);
+  renderStats();
+  renderWarnings();
+  renderMachines();
+  renderStations();
+  renderGantt();
+  renderQueue();
+}
+
+function renderStats() {
+  const rxs = DATA.rx_schedules;
+  let running = 0, waiting = 0, done = 0, bags = 0;
+  for (const r of rxs) {
+    const st = rxStateAt(r.rx_no, curT).state;
+    if (st === "done") done++;
+    else if (st === "wait") waiting++;
+    else running++;
+  }
+  const busyMachines = DATA.facility.machines
+    .filter(m => resourceStateAt(m.machine_id, curT).state === "busy").length;
+  for (const r of rxs) if (rxStateAt(r.rx_no, curT).state === "done") bags += r.bag_count;
+  const cards = [
+    [rxs.length, "当日处方总数"],
+    [running, "煎煮中"],
+    [waiting, "等待处理"],
+    [done, "已完成"],
+    [busyMachines + "/" + DATA.facility.machines.length, "运行煎药机"],
+    [bags, "已分装袋数"],
+  ];
+  $("stats").innerHTML = cards.map(([n, l]) =>
+    `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`
+  ).join("");
+}
+
+function renderWarnings() {
+  const items = [];
+  for (const r of DATA.rx_schedules) {
+    for (const w of r.warnings) items.push(`<li><b>${esc(r.rx_no)}</b>（${esc(r.patient_code)}）：${esc(w)}</li>`);
+  }
+  $("warnBox").hidden = items.length === 0;
+  $("warnList").innerHTML = items.join("");
+}
+
+function machineCard(res, t) {
+  const st = resourceStateAt(res.resource, t);
+  const m = DATA.facility.machines.find(x => x.machine_id === res.resource);
+  const cls = st.state === "busy" ? "busy" : st.state === "done" ? "done" : "idle";
+  let body, badge;
+  if (st.state === "busy") {
+    const seg = st.seg;
+    const s = parseHM(seg.start), e = parseHM(seg.end);
+    const remain = Math.max(0, e - t);
+    const pct = Math.min(100, Math.round((t - s) / (e - s) * 100));
+    const color = STEP_COLORS[seg.step] || "#64748b";
+    badge = `<span class="badge" style="background:${color}">${STEP_LABELS[seg.step] || seg.label}</span>`;
+    body = `
+      <div class="rx-line">${esc(seg.rx_no)}</div>
+      <div class="progress"><i style="width:${pct}%;background:${color}"></i></div>
+      <div class="remain">剩余 <b>${remain}</b> 分钟 · ${fmtHM(s)}–${fmtHM(e)}</div>
+      <div class="mini-steps">${miniSteps(seg.rx_no, t)}</div>`;
+  } else if (st.state === "done") {
+    badge = `<span class="badge" style="background:#16a34a">全日完成</span>`;
+    body = `<div class="muted" style="margin-top:8px">今日任务已全部结束</div>`;
+  } else {
+    const next = res.segments.find(seg => t < parseHM(seg.start));
+    badge = `<span class="badge" style="background:#94a3b8">空闲</span>`;
+    body = next
+      ? `<div class="muted" style="margin-top:8px">下一单 ${esc(next.rx_no)} · ${fmtHM(parseHM(next.start))} 开始（${STEP_LABELS[next.step] || next.label}）</div>`
+      : `<div class="muted" style="margin-top:8px">暂无排程</div>`;
+  }
+  return `<div class="card ${cls}" data-rx="${st.state === "busy" ? esc(st.seg.rx_no) : ""}">
+    <h3><span>${esc(res.name)}</span>${badge}</h3>
+    <div class="sub">容量 ${m.capacity_g}g · 蒸发 ${m.evaporation_ml_min}mL/min${m.stew_slots ? " · 另炖位 " + m.stew_slots : ""}</div>
+    ${body}
+  </div>`;
+}
+
+function miniSteps(rxNo, t) {
+  const sch = DATA.rx_schedules.find(r => r.rx_no === rxNo);
+  return BOARD_STEPS.filter(step => sch.steps.some(s => s.step === step)).map(step => {
+    const s = sch.steps.find(x => x.step === step);
+    const absStart = relAbs(s.start), absEnd = relAbs(s.end);
+    let cls = "";
+    if (t >= absEnd) cls = "past";
+    else if (t >= absStart) cls = "now";
+    return `<span class="${cls}" style="background:${STEP_COLORS[step]}">${STEP_LABELS[step]}</span>`;
+  }).join("");
+}
+
+function renderMachines() {
+  const t = curT;
+  const machineTL = DATA.timelines.filter(x => x.kind === "machine");
+  $("machines").innerHTML = machineTL.map(res => machineCard(res, t)).join("");
+  $("machines").querySelectorAll(".card[data-rx]:not([data-rx=''])")
+    .forEach(c => c.addEventListener("click", () => openRx(c.dataset.rx)));
+}
+
+function renderStations() {
+  const t = curT;
+  const list = DATA.timelines.filter(x => x.kind === "soak" || x.kind === "pack"
+    || x.kind === "stew");
+  $("stations").innerHTML = list.map(res => {
+    const st = resourceStateAt(res.resource, t);
+    const cls = st.state === "busy" ? "busy" : st.state === "done" ? "done" : "idle";
+    let badge, body;
+    if (st.state === "busy") {
+      const seg = st.seg;
+      const s = parseHM(seg.start), e = parseHM(seg.end);
+      const remain = Math.max(0, e - t);
+      const pct = Math.min(100, Math.round((t - s) / (e - s) * 100));
+      const color = STEP_COLORS[seg.step] || "#64748b";
+      badge = `<span class="badge" style="background:${color}">${STEP_LABELS[seg.step] || seg.label}</span>`;
+      body = `<div class="rx-line">${esc(seg.rx_no)}</div>
+        <div class="progress"><i style="width:${pct}%;background:${color}"></i></div>
+        <div class="remain">剩余 <b>${remain}</b> 分钟</div>`;
+    } else if (st.state === "done") {
+      badge = `<span class="badge" style="background:#16a34a">完成</span>`;
+      body = `<div class="muted" style="margin-top:8px">今日任务结束</div>`;
+    } else {
+      const next = res.segments.find(seg => t < parseHM(seg.start));
+      badge = `<span class="badge" style="background:#94a3b8">空闲</span>`;
+      body = next
+        ? `<div class="muted" style="margin-top:8px">下一单 ${esc(next.rx_no)} · ${fmtHM(parseHM(next.start))}</div>`
+        : `<div class="muted" style="margin-top:8px">暂无排程</div>`;
+    }
+    const rx = st.state === "busy" ? st.seg.rx_no : "";
+    return `<div class="card ${cls}" data-rx="${esc(rx)}">
+      <h3><span>${esc(res.name)}</span>${badge}</h3>
+      <div class="sub">${res.kind === "soak" ? "浸泡工位" : res.kind === "pack" ? "分装工位" : "隔水另炖位"}</div>
+      ${body}
+    </div>`;
+  }).join("");
+  $("stations").querySelectorAll(".card[data-rx]:not([data-rx=''])")
+    .forEach(c => c.addEventListener("click", () => openRx(c.dataset.rx)));
+}
+
+function renderGantt() {
+  const span = tMax - tMin;
+  const rows = DATA.timelines.filter(x => x.kind !== "soak");
+  const pos = min => ((min - tMin) / span * 100);
+  let html = rows.map(res => {
+    const segs = res.segments.map(seg => {
+      const s = parseHM(seg.start), e = parseHM(seg.end);
+      const left = pos(s), width = Math.max(0.6, pos(e) - pos(s));
+      const color = STEP_COLORS[seg.step] || "#64748b";
+      return `<div class="gantt-seg" style="left:${left}%;width:${width}%;background:${color}"
+        title="${esc(seg.rx_no)} ${esc(seg.label)} ${seg.start.slice(11)}-${seg.end.slice(11)} ${esc(seg.note)}">
+        ${esc(seg.rx_no)} · ${esc(STEP_LABELS[seg.step] || seg.label)}</div>`;
+    }).join("");
+    return `<div class="gantt-row">
+      <div class="gantt-label">${esc(res.name)}</div>
+      <div class="gantt-track">${segs}</div>
+    </div>`;
+  }).join("");
+  const nowLeft = pos(Math.min(curT, tMax));
+  const labelW = getComputedStyle($("gantt")).getPropertyValue("--label-w").trim() || "118px";
+  html += `<div class="gantt-now" style="left:calc(${labelW} + (100% - ${labelW}) * ${nowLeft / 100})">
+             <span>${fmtClock(curT)}</span></div>`;
+  $("gantt").innerHTML = html;
+}
+
+function renderQueue() {
+  const t = curT;
+  const rows = DATA.rx_schedules.map(r => {
+    const st = rxStateAt(r.rx_no, t);
+    let badge, label;
+    if (st.state === "done") {
+      badge = `<span class="pill" style="background:#16a34a">已完成</span>`;
+      label = "—";
+    } else if (st.state === "wait" && t < parseHM(r.arrival)) {
+      badge = `<span class="pill" style="background:#94a3b8">未到达</span>`;
+      label = "—";
+    } else if (st.state === "wait") {
+      badge = `<span class="pill" style="background:#d97706">排队中</span>`;
+      label = "等待设备";
+    } else {
+      const color = STEP_COLORS[st.step] || "#64748b";
+      badge = `<span class="pill" style="background:${color}">${STEP_LABELS[st.step]}</span>`;
+      const seg = st.seg;
+      label = `剩 ${seg.end - t} 分钟（${fmtHM(seg.start)}–${fmtHM(seg.end)}）`;
+    }
+    return `<tr data-rx="${esc(r.rx_no)}">
+      <td><b>${esc(r.rx_no)}</b></td><td>${esc(r.patient_code)}</td>
+      <td>${esc(r.department)}</td><td>${r.arrival.slice(11)}</td>
+      <td>${badge}</td><td>${label}</td>
+      <td>${r.bag_count} 袋 × ${r.bag_ml}mL</td>
+      <td>${r.end ? r.end.slice(11) : "—"}</td>
+    </tr>`;
+  }).join("");
+  $("queueBody").innerHTML = rows;
+  $("queueBody").querySelectorAll("tr").forEach(tr =>
+    tr.addEventListener("click", () => openRx(tr.dataset.rx)));
+}
+
+/* ---------- 处方工艺单模态框 ---------- */
+
+function openRx(rxNo) {
+  const rx = DATA.prescriptions.find(r => r.rx_no === rxNo);
+  const plan = DATA.plans.find(p => p.rx_no === rxNo);
+  const sch = DATA.rx_schedules.find(r => r.rx_no === rxNo);
+  if (!rx) return;
+  const markLabel = {
+    xianjian:"先煎", houxia:"后下", baojian:"包煎", lingdun:"另炖",
+    yanghua:"烊化", chongfu:"冲服"
+  };
+  const herbs = rx.items.map(it => {
+    const special = it.mark ? "special" : it.catalog_known ? "" : "unknown";
+    const tag = it.mark ? `【${markLabel[it.mark]}】` : it.catalog_known ? "" : "【目录外·待复核】";
+    return `<span class="herb-tag ${special}">${esc(it.name)}${tag}<em>${it.weight_g}g/帖</em></span>`;
+  }).join("");
+  const tl = sch.steps.map(s => {
+    const color = STEP_COLORS[s.step] || "#64748b";
+    return `<div class="tl-item" style="--dot:${color}">
+      <div class="t">${fmtHM(relAbs(s.start))} – ${fmtHM(relAbs(s.end))}（${s.duration} 分钟）· ${esc(s.resource || "")}</div>
+      <div class="n"><b style="color:${color}">${esc(STEP_LABELS[s.step] || s.label)}</b></div>
+      ${s.note ? `<div class="note">${esc(s.note)}</div>` : ""}
+    </div>`;
+  }).join("");
+  const warnHtml = sch.warnings.length
+    ? `<div class="warn-box" style="margin:10px 0"><ul>${sch.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`
+    : "";
+  $("modal").innerHTML = `
+    <button class="close" onclick="document.getElementById('modalMask').classList.remove('open')">×</button>
+    <h2>处方 ${esc(rx.rx_no)}</h2>
+    <div class="muted">${esc(rx.patient_code)} · ${esc(rx.department)} · ${rx.pediatric ? "儿童方 · " : ""}${rx.doses} 帖 · 每日 ${rx.times_per_day} 次${rx.notes ? " · " + esc(rx.notes) : ""}</div>
+    ${warnHtml}
+    <div class="kv">
+      <div><b>总投料</b>${plan.batch_weight_g} g</div>
+      <div><b>进锅重量</b>${plan.pot_weight_g} g</div>
+      <div><b>头煎加水</b>${plan.first_water_ml} mL</div>
+      <div><b>二煎加水</b>${plan.second_water_ml} mL</div>
+      <div><b>预计出液</b>${plan.total_yield_ml} mL</div>
+      <div><b>目标液量</b>${plan.target_ml} mL</div>
+      <div><b>分装</b>${plan.bag_count} 袋 × ${plan.bag_ml} mL</div>
+      <div><b>浓缩量</b>${plan.concentrate_ml ? plan.concentrate_ml + " mL" : "无需浓缩"}</div>
+      ${plan.stew_water_ml ? `<div><b>另炖加水</b>${plan.stew_water_ml} mL</div>` : ""}
+      ${plan.powder_bags ? `<div><b>冲服粉</b>${plan.powder_bags} 小袋</div>` : ""}
+    </div>
+    <div class="herb-tags">${herbs}</div>
+    <div class="section-title" style="margin-bottom:6px">排程工序（含设备）</div>
+    <div class="timeline">${tl}</div>`;
+  $("modalMask").classList.add("open");
+}
+function closeModal() { $("modalMask").classList.remove("open"); }
+
+/* ---------- 启动 ---------- */
+loadData().then(init).catch(err => {
+  $("app").hidden = true;
+  const box = $("loadError");
+  box.hidden = false;
+  box.innerHTML = "<b>看板数据加载失败。</b><br><br>" +
+    "请先在项目根目录运行：<br><code>python3 -m decoction.cli build -p data/prescriptions.json -f data/facility.json</code><br><br>" +
+    "生成后确认 <code>web/data/board-data.js</code> 与本页面在同一目录树下；" +
+    "也可生成完全免数据文件的单文件看板：<br><code>python3 -m decoction.cli single-html -p data/prescriptions.json -f data/facility.json</code><br><br>" +
+    "原始错误：" + esc(err.message);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "soak_bins": 8,
+  "pack_stations": 2,
+  "pack_seconds_per_bag": 18,
+  "machines": [
+    {
+      "machine_id": "M-01",
+      "name": "1号煎药机",
+      "capacity_g": 2000,
+      "evaporation_ml_min": 12,
+      "concentration_ml_min": 25,
+      "stew_slots": 2
+    },
+    {
+      "machine_id": "M-02",
+      "name": "2号煎药机",
+      "capacity_g": 2000,
+      "evaporation_ml_min": 12,
+      "concentration_ml_min": 25,
+      "stew_slots": 2
+    },
+    {
+      "machine_id": "M-03",
+      "name": "3号煎药机",
+      "capacity_g": 3000,
+      "evaporation_ml_min": 15,
+      "concentration_ml_min": 30,
+      "stew_slots": 1
+    },
+    {
+      "machine_id": "M-04",
+      "name": "4号煎药机",
+      "capacity_g": 3000,
+      "evaporation_ml_min": 15,
+      "concentration_ml_min": 30,
+      "stew_slots": 0
+    },
+    {
+      "machine_id": "M-05",
+      "name": "5号煎药机",
+      "capacity_g": 1500,
+      "evaporation_ml_min": 10,
+      "concentration_ml_min": 20,
+      "stew_slots": 0
+    }
+  ]
+}
